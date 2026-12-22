@@ -47,7 +47,7 @@ class ChessBoard:
         piece_type = self.get_piece_on_square(origin_square)
         self.__validate_move(origin_square, target_square, piece_type)
         return self._apply_move(origin_square, target_square)
-
+# TODO: May need to take promotion param?
     def _apply_move(self,
                     origin_square: int,
                     target_square: int
@@ -190,12 +190,16 @@ class ChessBoard:
             # Copy the piece locations separately for modifications
             new_piece_locations = dict(temp_board_state.piece_locations)
             target_bit = 1 << move
-
             # Simulate the move
-            enemy_piece_type = self.get_piece_on_square(
-                move)
+            en_passant_offset = -8 if piece_type.color == Color.WHITE else 8
+            if target_bit == self.board_state.en_passant_square.board:
+                capture_square = move+en_passant_offset
+            else:
+                capture_square = move
+            enemy_piece_type = self.get_piece_on_square(capture_square)
+
             if enemy_piece_type:
-                new_piece_locations[enemy_piece_type].clear_bit(move)  # Remove captured piece
+                new_piece_locations[enemy_piece_type].clear_bit(capture_square)  # Remove captured piece
 
             new_piece_locations[piece_type].clear_bit(square)  # Remove moving piece
             new_piece_locations[piece_type].set_bit(move)  # Move piece to new square
