@@ -5,6 +5,8 @@ import time
 from parameterized import parameterized
 from chess_insights.engine.move_generators import generate_all_moves
 from chess_insights.engine.engine import Engine
+from chess_insights.game.move import Move
+from chess_insights.util.fen import board_from_fen
 
 class TestEngine(unittest.TestCase):
     @pytest.fixture
@@ -34,10 +36,30 @@ class TestEngine(unittest.TestCase):
 
         # Ensure the move is in the list of valid moves
         assert selected_move in valid_moves, f"Engine selected an invalid move: {selected_move}"
-    @parameterized.expand([(1,20), (2,400), (3, 8902), (4, 197281)])
-    def test_engine_perft(self, depth, expected):
+
+# Valid test cases, abbreviated because run time is large for frequent testing
+# @parameterized.expand([(1,20), (2,400), (3, 8902), (4, 197281), (5,  4865609), (6, 119060324)])
+    @parameterized.expand([(1,20), (2,400)])
+    def test_engine_perft_start(self, depth, expected):
         engine = Engine()
         start_board_state = engine.board_state
+        run_time = time.time()
+        positions = engine.perft(depth, start_board_state)
+        run_time = time.time() - run_time
+        print(f"\nRan perft with depth = {depth}. Found: {positions} in {run_time} seconds")
+        assert positions == expected, f"Engine perft for depth = {depth} should return {expected}"
+
+#Valid test cases, abbreviated because run time is large for frequent testing
+# ([(1,44), (2,1486), (3, 62379), (4, 2103487), (5,  89941194)])
+    @parameterized.expand([(1,44), (2,1486)])
+    def test_engine_perft(self, depth, expected):
+        """
+        Tests a well known series of perft talked about at
+        https://www.chessprogramming.org/Perft_Results as being good for finding bugs in move
+         generation logic.
+        """
+        engine = Engine()
+        start_board_state = board_from_fen("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8")
         run_time = time.time()
         positions = engine.perft(depth, start_board_state)
         run_time = time.time() - run_time

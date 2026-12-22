@@ -1,7 +1,9 @@
 from collections import defaultdict
 
+from chess_insights.game.move import Move
+
 def moves_to_dests(
-    moves: list[tuple[int, int]]
+    moves: list[Move]
 ) -> dict[str, list[str]]:
     dests: dict[str, list[str]] = defaultdict(list)
     """
@@ -12,8 +14,8 @@ def moves_to_dests(
     On the JS side, chessground wants a Map, so build it with:
         new Map(Object.entries(destsFromPython))
     """
-    for origin, target in moves:
-        dests[square_to_coord(origin)].append(square_to_coord(target))
+    for move in moves:
+        dests[square_to_coord(move.origin)].append(square_to_coord(move.target))
 
     return dict(dests)
 

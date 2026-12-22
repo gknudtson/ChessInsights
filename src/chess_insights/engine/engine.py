@@ -1,5 +1,6 @@
 from chess_insights.game.board_state import BoardState
 from chess_insights.game.chess_board import ChessBoard
+from chess_insights.game.move import Move
 
 import random
 
@@ -9,7 +10,7 @@ class Engine(ChessBoard):
     def __init__(self, board_state=None):
         super().__init__(board_state=board_state)
 
-    def generate_move(self):
+    def generate_move(self) -> Move:
         valid_moves = self.get_valid_moves()
         return random.choice(valid_moves)
 
@@ -30,9 +31,9 @@ class Engine(ChessBoard):
         if depth == 1:
             return len(valid_moves)
         num_positions = 0
-        for origin, target in valid_moves:
+        for move in valid_moves:
             self.__set_board_state(board_state)
-            new_board_state = self._apply_move(origin, target)
+            new_board_state = self._apply_move(move.origin, move.target, move.promotion)
             num_positions += self.perft(depth - 1, new_board_state)
         return num_positions
 

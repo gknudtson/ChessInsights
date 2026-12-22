@@ -4,7 +4,8 @@ from types import MappingProxyType
 
 from chess_insights.game.castling import handle_rook, \
     update_castling_rights
-from chess_insights.game.pawn import PROMOTION_PIECES, handle_pawn_movement
+from chess_insights.game.pawn import PROMOTION_PIECES, handle_pawn_movement, is_promotion
+from chess_insights.game.move import Move
 from chess_insights.engine.bitboard import BitBoard
 from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import ColorChessPiece, Color, \
@@ -33,7 +34,7 @@ class ChessBoard:
     def move_piece(self,
                    origin_square: int,
                    target_square: int,
-                   promotion_piece: ChessPieceType = ChessPieceType.QUEEN
+                   promotion_piece: ChessPieceType | None = None
                    ) -> None:
         """Move a piece from origin_square to target_square, and update BoardState and PGN."""
         new_board_state = self._generate_move_board_state(origin_square, target_square,
@@ -44,19 +45,22 @@ class ChessBoard:
     def _generate_move_board_state(self,
                                    origin_square: int,
                                    target_square: int,
-                                   promotion_piece: ChessPieceType = ChessPieceType.QUEEN
+                                   promotion_piece: ChessPieceType | None = None
                                    ) -> BoardState:
         """Move a piece from origin_square to target_square, and return the resulting BoardState."""
         piece_type = self.get_piece_on_square(origin_square)
         self.__validate_move(origin_square, target_square, piece_type)
-        if promotion_piece not in PROMOTION_PIECES:
-            raise ValueError(f"Cannot promote a pawn to a {promotion_piece.value}.")
+        if promotion_piece is not None:
+            if not is_promotion(piece_type, target_square):
+                raise ValueError("Cannot promote: only a pawn reaching the last rank can promote.")
+            if promotion_piece not in PROMOTION_PIECES:
+                raise ValueError(f"Cannot promote a pawn to a {promotion_piece.value}.")
         return self._apply_move(origin_square, target_square, promotion_piece)
 
     def _apply_move(self,
                     origin_square: int,
                     target_square: int,
-                    promotion_piece: ChessPieceType = ChessPieceType.QUEEN
+                    promotion_piece: ChessPieceType | None = None
                     ) -> BoardState:
         """Return the BoardState after playing an already-validated move.
 
@@ -86,7 +90,7 @@ class ChessBoard:
         # Handle pawn movement and en passant
         en_passant_square, fifty_move = handle_pawn_movement(
             temp_board_state, piece_type, origin_square, target_square, new_piece_locations,
-            promotion_piece
+            promotion_piece or ChessPieceType.QUEEN
         )
 
         # Handle captures
@@ -175,9 +179,9 @@ class ChessBoard:
 
         return GameStatus.ONGOING
 
-    def get_valid_moves(self) -> list[tuple[int, int]]:
+    def get_valid_moves(self) -> list[Move]:
         candidate_moves = generate_all_moves(self.board_state)
-        return [(origin, target) for targets, _, origin in candidate_moves for target in
+        return [Move(origin, target) for targets, _, origin in candidate_moves for target in
                 self._validate_moves(targets, _, origin)]
 
     def _validate_moves(self,
