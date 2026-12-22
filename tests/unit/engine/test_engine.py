@@ -20,7 +20,7 @@ class TestEngine(unittest.TestCase):
         candidate_moves = generate_all_moves(engine.board_state)
 
         # Flatten the list of valid moves
-        valid_moves = [(origin, target) for targets, _, origin in candidate_moves for target in
+        valid_moves = [Move(origin, target) for targets, _, origin in candidate_moves for target in
                        engine._validate_moves(targets, _, origin)]
 
         # Ensure that there are valid moves available
