@@ -10,7 +10,8 @@ from chess_insights.game.pawn import is_pawn_starting_rank, pawn_movement
 from ..game.board_state import BoardState
 
 
-def generate_all_moves(board_state: BoardState) -> list[tuple[list[int], ColorChessPiece, int]]:
+def generate_all_moves(board_state: BoardState) -> list[
+    tuple[list[int], ColorChessPiece | None, int]]:
     """Generate all moves for a given BoardState based on turn."""
 
     # Determine which color is playing
@@ -24,7 +25,6 @@ def generate_all_moves(board_state: BoardState) -> list[tuple[list[int], ColorCh
         for board in [board_state.piece_locations[piece]]
         for square in BitBoard.serialize_board(board)
     ]
-
 
 def generate_moves(piece_board: BitBoard, board_state: BoardState) -> BitBoard:
     match piece_board.board_type.piece_type:
