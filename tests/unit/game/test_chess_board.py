@@ -221,6 +221,28 @@ class TestChessBoard(unittest.TestCase):
             board.move_piece(Square.e7.value, Square.e8.value, promotion_piece)
         self.assertEqual(board.get_piece_on_square(Square.e7.value), ColorChessPiece.WHITE_PAWN)
 
+    def test_pawn_promotion_none_gives_queen(self):
+        """Ensure an explicit None on a promotion still gives a queen."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.e8.value, None)
+        self.assertEqual(board.get_piece_on_square(Square.e8.value), ColorChessPiece.WHITE_QUEEN)
+
+    def test_non_promotion_accepts_none(self):
+        """Ensure an ordinary move works when promotion is None."""
+        self.chess_board.move_piece(Square.e2.value, Square.e4.value, None)
+        self.assertTrue(self.is_piece_on_square(ColorChessPiece.WHITE_PAWN, Square.e4.value))
+
+    @parameterized.expand([
+        ("pawn_knight", Square.e6, Square.e7, ChessPieceType.KNIGHT),
+        ("pawn_queen", Square.e6, Square.e7, ChessPieceType.QUEEN),
+        ("rook_to_last_rank", Square.b7, Square.b8, ChessPieceType.QUEEN),
+    ])
+    def test_non_promotion_rejects_promotion_piece(self, _, origin, target, promotion_piece):
+        """Ensure a promotion piece is only accepted when a pawn reaches the last rank."""
+        board = ChessBoard("8/1R6/4P3/8/8/8/8/k6K w - - 0 1")
+        with self.assertRaisesRegex(ValueError, "(?i)promot"):
+            board.move_piece(origin.value, target.value, promotion_piece)
+
     def test_en_passant_failure(self):
         """Ensure en passant cannot be performed when conditions are not met."""
         self.chess_board = ChessBoard("rnbqkbnr/pppp1ppp/8/4pP2/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 3")
