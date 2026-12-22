@@ -4,7 +4,7 @@ from types import MappingProxyType
 
 from chess_insights.game.castling import handle_rook, \
     update_castling_rights
-from chess_insights.game.pawn import handle_pawn_movement
+from chess_insights.game.pawn import PROMOTION_PIECES, handle_pawn_movement
 from chess_insights.engine.bitboard import BitBoard
 from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import ColorChessPiece, Color, \
@@ -32,25 +32,31 @@ class ChessBoard:
 
     def move_piece(self,
                    origin_square: int,
-                   target_square: int
+                   target_square: int,
+                   promotion_piece: ChessPieceType = ChessPieceType.QUEEN
                    ) -> None:
         """Move a piece from origin_square to target_square, and update BoardState and PGN."""
-        new_board_state = self._generate_move_board_state(origin_square, target_square)
+        new_board_state = self._generate_move_board_state(origin_square, target_square,
+                                                          promotion_piece)
         self.pgn = self.get_new_pgn(origin_square, target_square, new_board_state)
         self._board_state = new_board_state
 
     def _generate_move_board_state(self,
                                    origin_square: int,
-                                   target_square: int
+                                   target_square: int,
+                                   promotion_piece: ChessPieceType = ChessPieceType.QUEEN
                                    ) -> BoardState:
         """Move a piece from origin_square to target_square, and return the resulting BoardState."""
         piece_type = self.get_piece_on_square(origin_square)
         self.__validate_move(origin_square, target_square, piece_type)
-        return self._apply_move(origin_square, target_square)
-# TODO: May need to take promotion param?
+        if promotion_piece not in PROMOTION_PIECES:
+            raise ValueError(f"Cannot promote a pawn to a {promotion_piece.value}.")
+        return self._apply_move(origin_square, target_square, promotion_piece)
+
     def _apply_move(self,
                     origin_square: int,
-                    target_square: int
+                    target_square: int,
+                    promotion_piece: ChessPieceType = ChessPieceType.QUEEN
                     ) -> BoardState:
         """Return the BoardState after playing an already-validated move.
 
@@ -79,7 +85,8 @@ class ChessBoard:
 
         # Handle pawn movement and en passant
         en_passant_square, fifty_move = handle_pawn_movement(
-            temp_board_state, piece_type, origin_square, target_square, new_piece_locations
+            temp_board_state, piece_type, origin_square, target_square, new_piece_locations,
+            promotion_piece
         )
 
         # Handle captures
