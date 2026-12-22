@@ -29,9 +29,8 @@ class TestEngine(unittest.TestCase):
         # Get a move from the engine
         selected_move = engine.generate_move()
 
-        # Ensure the move is a tuple of (origin, target)
-        assert isinstance(selected_move, tuple), f"Move should be a tuple, got {type(selected_move)}"
-        assert len(selected_move) == 2, "Move should contain two elements (origin, target)"
+        # Ensure the engine returns a Move
+        assert isinstance(selected_move, Move), f"Expected a Move, got {type(selected_move)}"
 
         # Ensure the move is in the list of valid moves
         assert selected_move in valid_moves, f"Engine selected an invalid move: {selected_move}"
