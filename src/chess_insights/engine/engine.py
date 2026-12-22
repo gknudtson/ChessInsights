@@ -1,10 +1,8 @@
-from chess_insights.engine import bitboard
 from chess_insights.game.board_state import BoardState
 from chess_insights.game.chess_board import ChessBoard
 
 import random
 
-from chess_insights.util.fen import board_from_fen
 
 
 class Engine(ChessBoard):
