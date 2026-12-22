@@ -102,6 +102,10 @@ class TestChessBoard(unittest.TestCase):
         self.assertTrue(self.is_piece_on_square(ColorChessPiece.WHITE_PAWN, Square.f6.value))
         self.assertFalse(self.is_piece_on_square(ColorChessPiece.BLACK_PAWN, Square.f5.value))
 
+    def test_en_passant_captures_checking_pawn(self):
+        board = ChessBoard("4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 1")
+        self.assertIn(Square.d6.value, board.get_moves(Square.e5.value))
+
     def test_castling_kingside(self):
         """Ensure kingside castling works correctly."""
         self.chess_board = ChessBoard("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
