@@ -3,7 +3,6 @@ from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import Color, ChessPieceType, ColorChessPiece
 from chess_insights.util.enum_file_and_rank import Rank
 
-
 def handle_pawn_movement(board_state: BoardState,
                          piece_type: ColorChessPiece,
                          origin_square: int,
@@ -42,6 +41,14 @@ def handle_en_passant_capture(board_state: BoardState,
         captured_pawn = color.opposite().get_color_piece_by_type(ChessPieceType.PAWN)
         if captured_pawn:
             new_piece_locations[captured_pawn].clear_bit(en_passant_capture_square)
+
+
+def is_promotion(piece: ColorChessPiece, target_square: int) -> bool:
+    """Determines whether moving the piece to the target square promotes a pawn."""
+    if piece.piece_type != ChessPieceType.PAWN:
+        return False
+    last_rank = Rank.Eight if piece.color == Color.WHITE else Rank.One
+    return 1 << target_square & last_rank != 0
 
 
 def pawn_promotion(target_square: int,
