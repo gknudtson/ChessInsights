@@ -1,10 +1,10 @@
 import unittest
 
 from chess_insights.game.chess_board import ChessBoard
-from chess_insights.util.enum_chess_piece_type import Color, ChessPieceType
+from chess_insights.util.enum_chess_piece_type import Color, ChessPieceType, ColorChessPiece
 from chess_insights.engine.bitboard import BitBoard
 from chess_insights.game.pawn import pawn_promotion, pawn_movement, \
-    is_pawn_starting_rank, handle_en_passant, handle_en_passant_capture
+    is_pawn_starting_rank, is_promotion, handle_en_passant, handle_en_passant_capture
 
 
 class TestPawn(unittest.TestCase):
@@ -49,6 +49,18 @@ class TestPawn(unittest.TestCase):
         self.assertFalse(is_pawn_starting_rank(24, Color.WHITE))  # Not on the second rank
         self.assertTrue(is_pawn_starting_rank(48, Color.BLACK))  # Black's seventh rank
         self.assertFalse(is_pawn_starting_rank(40, Color.BLACK))  # Not on the seventh rank
+
+    def test_is_promotion_white_pawn_on_last_rank(self):
+        self.assertTrue(is_promotion(ColorChessPiece.WHITE_PAWN, 60))  # e8
+
+    def test_is_promotion_white_pawn_before_last_rank(self):
+        self.assertFalse(is_promotion(ColorChessPiece.WHITE_PAWN, 52))  # e7
+
+    def test_is_promotion_black_pawn_on_last_rank(self):
+        self.assertTrue(is_promotion(ColorChessPiece.BLACK_PAWN, 4))  # e1
+
+    def test_is_promotion_rook_on_last_rank(self):
+        self.assertFalse(is_promotion(ColorChessPiece.WHITE_ROOK, 60))  # e8
 
 
 
