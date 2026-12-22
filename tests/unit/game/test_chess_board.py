@@ -199,6 +199,28 @@ class TestChessBoard(unittest.TestCase):
         self.assertEqual(new_board.get_piece_on_square(Square.e8.value),
                          ColorChessPiece.WHITE_QUEEN)
 
+    def test_pawn_promotion_to_knight(self):
+        """Ensure the chosen promotion piece is used instead of a queen."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.e8.value, ChessPieceType.KNIGHT)
+        self.assertEqual(board.get_piece_on_square(Square.e8.value), ColorChessPiece.WHITE_KNIGHT)
+
+    def test_pawn_promotion_with_capture(self):
+        """Ensure a pawn can capture and promote in the same move."""
+        board = ChessBoard("3r4/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.d8.value, ChessPieceType.KNIGHT)
+        self.assertEqual(board.get_piece_on_square(Square.d8.value), ColorChessPiece.WHITE_KNIGHT)
+        self.assertEqual(board.board_state.piece_locations[ColorChessPiece.BLACK_ROOK].board, 0)
+
+    @parameterized.expand([("king", ChessPieceType.KING), ("pawn", ChessPieceType.PAWN)])
+    def test_pawn_promotion_rejects_invalid_piece(self, _, promotion_piece):
+        """Ensure an invalid promotion piece is rejected and the pawn stays put."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        # Match the message so an unrelated "invalid move" ValueError can't pass this test
+        with self.assertRaisesRegex(ValueError, "(?i)promot"):
+            board.move_piece(Square.e7.value, Square.e8.value, promotion_piece)
+        self.assertEqual(board.get_piece_on_square(Square.e7.value), ColorChessPiece.WHITE_PAWN)
+
     def test_en_passant_failure(self):
         """Ensure en passant cannot be performed when conditions are not met."""
         self.chess_board = ChessBoard("rnbqkbnr/pppp1ppp/8/4pP2/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 3")
