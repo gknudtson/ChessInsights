@@ -32,6 +32,28 @@ class TestPawn(unittest.TestCase):
         self.assertNotEqual(
             piece_locations[color.get_color_piece_by_type(ChessPieceType.QUEEN)].board, 0)
 
+    @parameterized.expand([
+        ("white_knight", ColorChessPiece.WHITE_KNIGHT, 60),  # e8
+        ("white_bishop", ColorChessPiece.WHITE_BISHOP, 60),
+        ("white_rook", ColorChessPiece.WHITE_ROOK, 60),
+        ("white_queen", ColorChessPiece.WHITE_QUEEN, 60),
+        ("black_knight", ColorChessPiece.BLACK_KNIGHT, 4),  # e1
+        ("black_bishop", ColorChessPiece.BLACK_BISHOP, 4),
+        ("black_rook", ColorChessPiece.BLACK_ROOK, 4),
+        ("black_queen", ColorChessPiece.BLACK_QUEEN, 4),
+    ])
+    def test_pawn_promotion_to_piece(self, _, promoted_piece, target_square):
+        color = promoted_piece.color
+        piece_locations = {piece: BitBoard(0) for piece in ColorChessPiece}
+        piece_locations[color.get_color_piece_by_type(ChessPieceType.PAWN)].set_bit(target_square)
+
+        pawn_promotion(target_square, piece_locations, color, promoted_piece.piece_type)
+
+        # Only the chosen piece's board is occupied, so this gets the correct board
+        occupied = {piece: board.board for piece, board in piece_locations.items() if board.board}
+        # Checks that the occupied bitboard is correct
+        self.assertEqual(occupied, {promoted_piece: 1 << target_square})
+
     def test_pawn_movement_white(self):
         square = 8  # e2
         move1, move2 = pawn_movement(Color.WHITE, square)
