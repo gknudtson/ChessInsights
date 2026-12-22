@@ -72,5 +72,8 @@ def is_pawn_starting_rank(origin_square: int,
         is_starting_rank = 8 <= origin_square <= 15
     elif color == Color.BLACK:
         is_starting_rank = 48 <= origin_square <= 55
+    else:
+        raise ValueError(f"Incorrect color argument provided , {color},"
+                         f" try again with white or black.")
 
     return is_starting_rank
