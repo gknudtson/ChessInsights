@@ -3,18 +3,23 @@ from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import Color, ChessPieceType, ColorChessPiece
 from chess_insights.util.enum_file_and_rank import Rank
 
+PROMOTION_PIECES = (ChessPieceType.KNIGHT, ChessPieceType.BISHOP,
+                    ChessPieceType.ROOK, ChessPieceType.QUEEN)
+
+
 def handle_pawn_movement(board_state: BoardState,
                          piece_type: ColorChessPiece,
                          origin_square: int,
                          target_square: int,
-                         new_piece_locations: dict[ColorChessPiece, BitBoard]
+                         new_piece_locations: dict[ColorChessPiece, BitBoard],
+                         promotion_piece: ChessPieceType = ChessPieceType.QUEEN
                          ) -> (int, int):
     """Handles en passant, double moves, and resets the fifty-move counter for pawns."""
     if piece_type.piece_type != ChessPieceType.PAWN:
         return 0, board_state.fifty_move_rule + 1
 
     en_passant_square = handle_en_passant(origin_square, target_square, piece_type.color)
-    pawn_promotion(target_square, new_piece_locations, piece_type.color)
+    pawn_promotion(target_square, new_piece_locations, piece_type.color, promotion_piece)
     handle_en_passant_capture(board_state, target_square, piece_type.color, new_piece_locations)
 
     return en_passant_square, 0
