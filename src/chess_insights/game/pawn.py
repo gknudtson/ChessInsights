@@ -53,13 +53,14 @@ def is_promotion(piece: ColorChessPiece, target_square: int) -> bool:
 
 def pawn_promotion(target_square: int,
                    piece_locations: dict[ColorChessPiece, BitBoard],
-                   color: Color
+                   color: Color,
+                   promotion_piece: ChessPieceType = ChessPieceType.QUEEN
                    ):
     if (color == Color.WHITE and 1 << target_square & Rank.Eight != 0 or
             color == Color.BLACK and 1 << target_square & Rank.One != 0):
         piece_locations[color.get_color_piece_by_type(ChessPieceType.PAWN)].clear_bit(
             target_square)
-        piece_locations[color.get_color_piece_by_type(ChessPieceType.QUEEN)].set_bit(
+        piece_locations[color.get_color_piece_by_type(promotion_piece)].set_bit(
             target_square)
 
 
