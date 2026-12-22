@@ -1,5 +1,7 @@
 import unittest
 
+from parameterized import parameterized
+
 from chess_insights.game.chess_board import ChessBoard
 from chess_insights.util.enum_chess_piece_type import Color, ChessPieceType, ColorChessPiece
 from chess_insights.engine.bitboard import BitBoard
