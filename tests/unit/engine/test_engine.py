@@ -39,7 +39,7 @@ class TestEngine(unittest.TestCase):
 
 # Valid test cases, abbreviated because run time is large for frequent testing
 # @parameterized.expand([(1,20), (2,400), (3, 8902), (4, 197281), (5,  4865609), (6, 119060324)])
-    @parameterized.expand([(1,20), (2,400)])
+    @parameterized.expand([(1,20), (2,400), (3,8902), (4, 197281)])
     def test_engine_perft_start(self, depth, expected):
         engine = Engine()
         start_board_state = engine.board_state
@@ -51,7 +51,7 @@ class TestEngine(unittest.TestCase):
 
 #Valid test cases, abbreviated because run time is large for frequent testing
 # ([(1,44), (2,1486), (3, 62379), (4, 2103487), (5,  89941194)])
-    @parameterized.expand([(1,44), (2,1486)])
+    @parameterized.expand([(1,44), (2,1486), (3,62379)])
     def test_engine_perft(self, depth, expected):
         """
         Tests a well known series of perft talked about at
