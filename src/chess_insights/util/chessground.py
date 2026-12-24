@@ -5,7 +5,6 @@ from chess_insights.game.move import Move
 def moves_to_dests(
     moves: list[Move]
 ) -> dict[str, list[str]]:
-    dests: dict[str, list[str]] = defaultdict(list)
     """
     Convert get_valid_moves() output into chessground's `dests` format:
 
@@ -14,6 +13,7 @@ def moves_to_dests(
     On the JS side, chessground wants a Map, so build it with:
         new Map(Object.entries(destsFromPython))
     """
+    dests: dict[str, list[str]] = defaultdict(list)
     for move in moves:
         dests[square_to_coord(move.origin)].append(square_to_coord(move.target))
 
