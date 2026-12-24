@@ -218,14 +218,14 @@ class ChessBoard:
             enemy_piece_type = self.get_piece_on_square(capture_square)
 
             if enemy_piece_type:
-                new_piece_locations[enemy_piece_type].clear_bit(capture_square)  # Remove captured piece
+                new_piece_locations[enemy_piece_type].clear_bit(capture_square) # Remove captured piece
 
             new_piece_locations[piece_type].clear_bit(square)  # Remove moving piece
             new_piece_locations[piece_type].set_bit(move)  # Move piece to new square
 
             # Update aggregate boards incrementally instead of rescanning every piece
             own_board = (new_piece_locations[own_group].board & ~origin_bit) | target_bit
-            enemy_board = new_piece_locations[enemy_group].board & ~target_bit
+            enemy_board = new_piece_locations[enemy_group].board & ~(1 << capture_square)
             new_piece_locations[own_group] = BitBoard(own_board, own_group)
             new_piece_locations[enemy_group] = BitBoard(enemy_board, enemy_group)
             new_piece_locations[ColorChessPiece.ALL_PIECES] = BitBoard(
