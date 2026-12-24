@@ -180,9 +180,15 @@ class ChessBoard:
         return GameStatus.ONGOING
 
     def get_valid_moves(self) -> list[Move]:
-        candidate_moves = generate_all_moves(self.board_state)
-        return [Move(origin, target) for targets, _, origin in candidate_moves for target in
-                self._validate_moves(targets, _, origin)]
+        """Return every legal move, with one move per piece choice for promotions."""
+        valid_moves = []
+        for targets, piece_type, origin in generate_all_moves(self.board_state):
+            # Checks each move to see if it is a promotion and
+            # split the move into 4 separate moves if it is
+            for target in self._validate_moves(targets, piece_type, origin):
+                promotions = PROMOTION_PIECES if is_promotion(piece_type, target) else (None,)
+                valid_moves.extend(Move(origin, target, promotion) for promotion in promotions)
+        return valid_moves
 
     def _validate_moves(self,
                         candidate_moves: list[int],
