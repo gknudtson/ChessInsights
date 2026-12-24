@@ -68,7 +68,8 @@ class ChessBoard:
         (e.g. one produced by get_valid_moves).
         """
         piece_type = self.get_piece_on_square(origin_square)
-
+        if piece_type is None:
+            raise ValueError("Cannot apply move: no piece type found.")
         # Copy the board state instead of manually copying dictionaries
         temp_board_state = self._board_state.copy()
 
