@@ -106,6 +106,16 @@ class TestChessBoard(unittest.TestCase):
         board = ChessBoard("4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 1")
         self.assertIn(Square.d6.value, board.get_moves(Square.e5.value))
 
+    def test_en_passant_cannot_expose_king_on_rank(self):
+        """Both pawns leave the rank, so the b4 rook would attack the king on h4."""
+        board = ChessBoard("8/2p5/3p4/KP5r/1R2Pp1k/8/6P1/8 b - e3 0 1")
+        self.assertNotIn(Square.e3.value, board.get_moves(Square.f4.value))
+
+    def test_non_pawn_on_en_passant_square_does_not_capture(self):
+        """A knight moving to e3 leaves the e4 pawn in place, still checking the king on d5."""
+        board = ChessBoard("8/8/8/3k4/4P1n1/8/8/7K b - e3 0 1")
+        self.assertNotIn(Square.e3.value, board.get_moves(Square.g4.value))
+
     def test_castling_kingside(self):
         """Ensure kingside castling works correctly."""
         self.chess_board = ChessBoard("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")

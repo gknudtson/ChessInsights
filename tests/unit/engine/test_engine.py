@@ -65,3 +65,14 @@ class TestEngine(unittest.TestCase):
         run_time = time.time() - run_time
         print(f"\nRan perft with depth = {depth}. Found: {positions} in {run_time} seconds")
         assert positions == expected, f"Engine perft for depth = {depth} should return {expected}"
+
+    @parameterized.expand([(1, 14), (2, 191), (3, 2812)])
+    def test_engine_perft_en_passant(self, depth, expected):
+        """
+        Position 3 from https://www.chessprogramming.org/Perft_Results, where some en passant
+        captures are illegal because they expose the king along the rank.
+        """
+        engine = Engine()
+        start_board_state = board_from_fen("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1")
+        positions = engine.perft(depth, start_board_state)
+        assert positions == expected, f"Engine perft for depth = {depth} should return {expected}"
