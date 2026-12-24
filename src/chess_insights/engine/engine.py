@@ -22,7 +22,8 @@ class Engine(ChessBoard):
     def perft(
             self,
             depth: int,
-            board_state: BoardState
+            board_state: BoardState = ChessBoard(
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").board_state
     ) -> int:
         self.__set_board_state(board_state)
         if depth == 0:
