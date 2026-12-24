@@ -210,8 +210,9 @@ class ChessBoard:
             target_bit = 1 << move
             # Simulate the move
             en_passant_offset = -8 if piece_type.color == Color.WHITE else 8
-            if target_bit == self.board_state.en_passant_square.board:
-                capture_square = move+en_passant_offset
+            if (target_bit == self.board_state.en_passant_square.board and
+                    piece_type.piece_type == ChessPieceType.PAWN):
+                capture_square = move + en_passant_offset
             else:
                 capture_square = move
             enemy_piece_type = self.get_piece_on_square(capture_square)
