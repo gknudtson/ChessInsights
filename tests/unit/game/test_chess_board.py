@@ -116,6 +116,17 @@ class TestChessBoard(unittest.TestCase):
         board = ChessBoard("8/8/8/3k4/4P1n1/8/8/7K b - e3 0 1")
         self.assertNotIn(Square.e3.value, board.get_moves(Square.g4.value))
 
+    @parameterized.expand([
+        ("on_last_rank", "K7/8/8/8/8/8/8/7k w - - 0 1", Square.a8,
+         [Square.a7, Square.b7, Square.b8]),
+        ("moving_to_last_rank", "8/K7/8/8/8/8/8/7k w - - 0 1", Square.a7,
+         [Square.a6, Square.b6, Square.b7, Square.a8, Square.b8]),
+    ])
+    def test_white_king_moves_near_last_rank(self, _, fen, origin, targets):
+        """Checking the king's safety on the 8th rank should not overflow the bitboard."""
+        moves = ChessBoard(fen).get_moves(origin.value)
+        self.assertCountEqual(moves, [target.value for target in targets])
+
     def test_castling_kingside(self):
         """Ensure kingside castling works correctly."""
         self.chess_board = ChessBoard("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")

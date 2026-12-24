@@ -210,6 +210,7 @@ def generate_pawn_attacks(pawn_board: BitBoard) -> BitBoard:
     h_file = File.H.value
 
     if pawn_board.board_type.color == Color.WHITE:
+        pawns &= ~Rank.Eight.value # This prevents the code from crashing, needed due to bitboard king logic
         east_attacks = (pawns & ~h_file) << 9
         west_attacks = (pawns & ~a_file) << 7
     elif pawn_board.board_type.color == Color.BLACK:
