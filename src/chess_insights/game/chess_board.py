@@ -1,18 +1,18 @@
 from dataclasses import replace
 
 from types import MappingProxyType
-from typing import Any
 
 from chess_insights.game.castling import handle_rook, \
     update_castling_rights
-from chess_insights.game.pawn import handle_pawn_movement
+from chess_insights.game.pawn import PROMOTION_PIECES, handle_pawn_movement, is_promotion
+from chess_insights.game.move import Move
 from chess_insights.engine.bitboard import BitBoard
 from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import ColorChessPiece, Color, \
     ChessPieceType
 
-from chess_insights.engine.move_generators import generate_moves, generate_attacks_by_color, \
-    generate_all_moves
+from chess_insights.engine.move_generators import generate_moves, generate_all_moves, \
+    is_square_attacked
 from chess_insights.util.enum_game_status import GameStatus
 from chess_insights.util.fen import board_from_fen
 from chess_insights.util.pgn import convert_move_pgn
@@ -33,21 +33,43 @@ class ChessBoard:
 
     def move_piece(self,
                    origin_square: int,
-                   target_square: int
+                   target_square: int,
+                   promotion_piece: ChessPieceType | None = None
                    ) -> None:
         """Move a piece from origin_square to target_square, and update BoardState and PGN."""
-        new_board_state = self._generate_move_board_state(origin_square, target_square)
+        new_board_state = self._generate_move_board_state(origin_square, target_square,
+                                                          promotion_piece)
         self.pgn = self.get_new_pgn(origin_square, target_square, new_board_state)
         self._board_state = new_board_state
 
     def _generate_move_board_state(self,
                                    origin_square: int,
-                                   target_square: int
+                                   target_square: int,
+                                   promotion_piece: ChessPieceType | None = None
                                    ) -> BoardState:
         """Move a piece from origin_square to target_square, and return the resulting BoardState."""
         piece_type = self.get_piece_on_square(origin_square)
         self.__validate_move(origin_square, target_square, piece_type)
+        if promotion_piece is not None:
+            if not is_promotion(piece_type, target_square):
+                raise ValueError("Cannot promote: only a pawn reaching the last rank can promote.")
+            if promotion_piece not in PROMOTION_PIECES:
+                raise ValueError(f"Cannot promote a pawn to a {promotion_piece.value}.")
+        return self._apply_move(origin_square, target_square, promotion_piece)
 
+    def _apply_move(self,
+                    origin_square: int,
+                    target_square: int,
+                    promotion_piece: ChessPieceType | None = None
+                    ) -> BoardState:
+        """Return the BoardState after playing an already-validated move.
+
+        Skips turn/legality validation, so callers must pass a legal move
+        (e.g. one produced by get_valid_moves).
+        """
+        piece_type = self.get_piece_on_square(origin_square)
+        if piece_type is None:
+            raise ValueError("Cannot apply move: no piece type found.")
         # Copy the board state instead of manually copying dictionaries
         temp_board_state = self._board_state.copy()
 
@@ -68,7 +90,8 @@ class ChessBoard:
 
         # Handle pawn movement and en passant
         en_passant_square, fifty_move = handle_pawn_movement(
-            temp_board_state, piece_type, origin_square, target_square, new_piece_locations
+            temp_board_state, piece_type, origin_square, target_square, new_piece_locations,
+            promotion_piece or ChessPieceType.QUEEN
         )
 
         # Handle captures
@@ -128,9 +151,13 @@ class ChessBoard:
                             square: int
                             ) -> ColorChessPiece | None:
         """Return ColorChessPieceType on square."""
+        bit_square = 1 << square
+        piece_locations = self._board_state.piece_locations
+        if piece_locations[ColorChessPiece.ALL_PIECES].board & bit_square == 0:
+            return None
         for piece in ColorChessPiece:
             if (piece.piece_type != ChessPieceType.ANY
-                    and (self._board_state.piece_locations[piece].board & (1 << square)) != 0):
+                    and (piece_locations[piece].board & bit_square) != 0):
                 return piece
         return None
 
@@ -153,10 +180,16 @@ class ChessBoard:
 
         return GameStatus.ONGOING
 
-    def get_valid_moves(self) -> list[tuple[Any, int]]:
-        candidate_moves = generate_all_moves(self.board_state)
-        return [(origin, target) for targets, _, origin in candidate_moves for target in
-                self._validate_moves(targets, _, origin)]
+    def get_valid_moves(self) -> list[Move]:
+        """Return every legal move, with one move per piece choice for promotions."""
+        valid_moves = []
+        for targets, piece_type, origin in generate_all_moves(self.board_state):
+            # Checks each move to see if it is a promotion and
+            # split the move into 4 separate moves if it is
+            for target in self._validate_moves(targets, piece_type, origin):
+                promotions = PROMOTION_PIECES if is_promotion(piece_type, target) else (None,)
+                valid_moves.extend(Move(origin, target, promotion) for promotion in promotions)
+        return valid_moves
 
     def _validate_moves(self,
                         candidate_moves: list[int],
@@ -165,22 +198,38 @@ class ChessBoard:
                         ) -> list[int]:
         """Filter out moves that would leave the king in check."""
         valid_moves = []
+        own_group = piece_type.color.get_piece_group()
+        enemy_group = piece_type.color.opposite().get_piece_group()
+        origin_bit = 1 << square
 
         for move in candidate_moves:
             temp_board_state = self._board_state.copy()
 
             # Copy the piece locations separately for modifications
             new_piece_locations = dict(temp_board_state.piece_locations)
-
+            target_bit = 1 << move
             # Simulate the move
-            enemy_piece_type = self.get_piece_on_square(
-                move)
+            en_passant_offset = -8 if piece_type.color == Color.WHITE else 8
+            if (target_bit == self.board_state.en_passant_square.board and
+                    piece_type.piece_type == ChessPieceType.PAWN):
+                capture_square = move + en_passant_offset
+            else:
+                capture_square = move
+            enemy_piece_type = self.get_piece_on_square(capture_square)
+
             if enemy_piece_type:
-                new_piece_locations[enemy_piece_type].clear_bit(move)  # Remove captured piece
+                new_piece_locations[enemy_piece_type].clear_bit(capture_square) # Remove captured piece
 
             new_piece_locations[piece_type].clear_bit(square)  # Remove moving piece
             new_piece_locations[piece_type].set_bit(move)  # Move piece to new square
-            new_piece_locations = self.__update_all_pieces(new_piece_locations)
+
+            # Update aggregate boards incrementally instead of rescanning every piece
+            own_board = (new_piece_locations[own_group].board & ~origin_bit) | target_bit
+            enemy_board = new_piece_locations[enemy_group].board & ~(1 << capture_square)
+            new_piece_locations[own_group] = BitBoard(own_board, own_group)
+            new_piece_locations[enemy_group] = BitBoard(enemy_board, enemy_group)
+            new_piece_locations[ColorChessPiece.ALL_PIECES] = BitBoard(
+                own_board | enemy_board, ColorChessPiece.ALL_PIECES)
             simulated_board = replace(
                 temp_board_state,
                 piece_locations=MappingProxyType(new_piece_locations),
@@ -212,11 +261,11 @@ class ChessBoard:
                            color: Color
                            ) -> bool:
         """Return True if the color King is in check in board_state."""
-        king_square = board_state.piece_locations[
+        king_board = board_state.piece_locations[
             color.get_color_piece_by_type(ChessPieceType.KING)].board
-        attacks_by_opponent = generate_attacks_by_color(board_state,
-                                                        color.opposite()).board
-        return bool(attacks_by_opponent & king_square)
+        if king_board == 0:
+            return False
+        return is_square_attacked(board_state, king_board.bit_length() - 1, color.opposite())
 
     @staticmethod
     def __handle_capture(enemy_piece_type: ColorChessPiece,

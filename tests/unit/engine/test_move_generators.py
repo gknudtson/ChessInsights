@@ -65,6 +65,12 @@ class TestMoveGenerators(unittest.TestCase):
             116548232544256
         )
 
+    @parameterized.expand([("a8", 56), ("c8", 58), ("h8", 63)])
+    def test_generate_pawn_attacks_white_on_last_rank(self, _, square):
+        """There are no squares ahead of the 8th rank to attack."""
+        self.assertEqual(
+            generate_pawn_attacks(BitBoard(1 << square, ColorChessPiece.WHITE_PAWN)).board, 0)
+
     def test_generate_king_attacks_white_centered(self):
         self.assertEqual(
             generate_king_attacks(BitBoard(1024, ColorChessPiece.WHITE_KING)).board,

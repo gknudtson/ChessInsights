@@ -68,13 +68,14 @@ def get_state_response(chess_game: ChessBoard):
 
 
 def execute_move(from_square,
-                 to_square
+                 to_square,
+                 promotion=None
                  ):
     """Helper function to execute a move and return the response JSON."""
     chess_game = get_game()
 
     try:
-        chess_game.move_piece(from_square, to_square)
+        chess_game.move_piece(from_square, to_square, promotion)
         set_game(chess_game)
         history = session.get("history", [])
         history.append((fen_from_board(chess_game.board_state), chess_game.pgn))
@@ -126,8 +127,8 @@ def start_game():
     chess_game = ChessBoard()
     if side == 'black':
         engine = Engine(board_state=chess_game.board_state)
-        from_square, to_square = engine.generate_move()
-        chess_game.move_piece(from_square, to_square)
+        move = engine.generate_move()
+        chess_game.move_piece(move.origin, move.target, move.promotion)
 
     set_game(chess_game)
     session["history"] = [(fen_from_board(chess_game.board_state), "")]
@@ -188,9 +189,9 @@ def engine_move():
     try:
         engine = Engine(board_state=chess_game.board_state)
         # Get the engine's move
-        from_square, to_square = engine.generate_move()
+        move = engine.generate_move()
         # Execute the move
-        response = execute_move(from_square, to_square)
+        response = execute_move(move.origin, move.target, move.promotion)
         return response
 
     except Exception as e:

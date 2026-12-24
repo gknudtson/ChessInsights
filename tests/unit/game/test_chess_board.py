@@ -102,6 +102,31 @@ class TestChessBoard(unittest.TestCase):
         self.assertTrue(self.is_piece_on_square(ColorChessPiece.WHITE_PAWN, Square.f6.value))
         self.assertFalse(self.is_piece_on_square(ColorChessPiece.BLACK_PAWN, Square.f5.value))
 
+    def test_en_passant_captures_checking_pawn(self):
+        board = ChessBoard("4k3/8/8/3pP3/4K3/8/8/8 w - d6 0 1")
+        self.assertIn(Square.d6.value, board.get_moves(Square.e5.value))
+
+    def test_en_passant_cannot_expose_king_on_rank(self):
+        """Both pawns leave the rank, so the b4 rook would attack the king on h4."""
+        board = ChessBoard("8/2p5/3p4/KP5r/1R2Pp1k/8/6P1/8 b - e3 0 1")
+        self.assertNotIn(Square.e3.value, board.get_moves(Square.f4.value))
+
+    def test_non_pawn_on_en_passant_square_does_not_capture(self):
+        """A knight moving to e3 leaves the e4 pawn in place, still checking the king on d5."""
+        board = ChessBoard("8/8/8/3k4/4P1n1/8/8/7K b - e3 0 1")
+        self.assertNotIn(Square.e3.value, board.get_moves(Square.g4.value))
+
+    @parameterized.expand([
+        ("on_last_rank", "K7/8/8/8/8/8/8/7k w - - 0 1", Square.a8,
+         [Square.a7, Square.b7, Square.b8]),
+        ("moving_to_last_rank", "8/K7/8/8/8/8/8/7k w - - 0 1", Square.a7,
+         [Square.a6, Square.b6, Square.b7, Square.a8, Square.b8]),
+    ])
+    def test_white_king_moves_near_last_rank(self, _, fen, origin, targets):
+        """Checking the king's safety on the 8th rank should not overflow the bitboard."""
+        moves = ChessBoard(fen).get_moves(origin.value)
+        self.assertCountEqual(moves, [target.value for target in targets])
+
     def test_castling_kingside(self):
         """Ensure kingside castling works correctly."""
         self.chess_board = ChessBoard("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
@@ -194,6 +219,50 @@ class TestChessBoard(unittest.TestCase):
         new_board = ChessBoard(board_state=board._generate_move_board_state(Square.e7.value, Square.e8.value))
         self.assertEqual(new_board.get_piece_on_square(Square.e8.value),
                          ColorChessPiece.WHITE_QUEEN)
+
+    def test_pawn_promotion_to_knight(self):
+        """Ensure the chosen promotion piece is used instead of a queen."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.e8.value, ChessPieceType.KNIGHT)
+        self.assertEqual(board.get_piece_on_square(Square.e8.value), ColorChessPiece.WHITE_KNIGHT)
+
+    def test_pawn_promotion_with_capture(self):
+        """Ensure a pawn can capture and promote in the same move."""
+        board = ChessBoard("3r4/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.d8.value, ChessPieceType.KNIGHT)
+        self.assertEqual(board.get_piece_on_square(Square.d8.value), ColorChessPiece.WHITE_KNIGHT)
+        self.assertEqual(board.board_state.piece_locations[ColorChessPiece.BLACK_ROOK].board, 0)
+
+    @parameterized.expand([("king", ChessPieceType.KING), ("pawn", ChessPieceType.PAWN)])
+    def test_pawn_promotion_rejects_invalid_piece(self, _, promotion_piece):
+        """Ensure an invalid promotion piece is rejected and the pawn stays put."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        # Match the message so an unrelated "invalid move" ValueError can't pass this test
+        with self.assertRaisesRegex(ValueError, "(?i)promot"):
+            board.move_piece(Square.e7.value, Square.e8.value, promotion_piece)
+        self.assertEqual(board.get_piece_on_square(Square.e7.value), ColorChessPiece.WHITE_PAWN)
+
+    def test_pawn_promotion_none_gives_queen(self):
+        """Ensure an explicit None on a promotion still gives a queen."""
+        board = ChessBoard("8/4P3/8/8/8/8/8/k6K w - - 0 1")
+        board.move_piece(Square.e7.value, Square.e8.value, None)
+        self.assertEqual(board.get_piece_on_square(Square.e8.value), ColorChessPiece.WHITE_QUEEN)
+
+    def test_non_promotion_accepts_none(self):
+        """Ensure an ordinary move works when promotion is None."""
+        self.chess_board.move_piece(Square.e2.value, Square.e4.value, None)
+        self.assertTrue(self.is_piece_on_square(ColorChessPiece.WHITE_PAWN, Square.e4.value))
+
+    @parameterized.expand([
+        ("pawn_knight", Square.e6, Square.e7, ChessPieceType.KNIGHT),
+        ("pawn_queen", Square.e6, Square.e7, ChessPieceType.QUEEN),
+        ("rook_to_last_rank", Square.b7, Square.b8, ChessPieceType.QUEEN),
+    ])
+    def test_non_promotion_rejects_promotion_piece(self, _, origin, target, promotion_piece):
+        """Ensure a promotion piece is only accepted when a pawn reaches the last rank."""
+        board = ChessBoard("8/1R6/4P3/8/8/8/8/k6K w - - 0 1")
+        with self.assertRaisesRegex(ValueError, "(?i)promot"):
+            board.move_piece(origin.value, target.value, promotion_piece)
 
     def test_en_passant_failure(self):
         """Ensure en passant cannot be performed when conditions are not met."""
