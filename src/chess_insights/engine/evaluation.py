@@ -1,6 +1,6 @@
 from chess_insights.game.board_state import BoardState
 from chess_insights.util.enum_chess_piece_type import ChessPieceType, get_pieces_by_color, Color
-
+from chess_insights.game.chess_board import ChessBoard
 # Piece values in centipawns (100 = one pawn). The king is 0 because it can never be
 # captured, so it is always on the board for both sides.
 DEFAULT_WEIGHTS = {
@@ -15,7 +15,8 @@ DEFAULT_WEIGHTS = {
 
 def evaluate(
         board_state: BoardState,
-        weights: dict[ChessPieceType, int]=None
+        weights: dict[ChessPieceType, int]=None,
+        check_bonus: int=50
 ) -> int:
     """Return the material score of a position in centipawns.
 
@@ -37,5 +38,10 @@ def evaluate(
     for piece in black_pieces:
         num_of_pieces = board_state.piece_locations[piece].board.bit_count()
         evaluation -= weights[piece.piece_type] * num_of_pieces
+    if ChessBoard.is_king_in_check(board_state, Color.WHITE):
+        evaluation -= check_bonus
+    if ChessBoard.is_king_in_check(board_state, Color.BLACK):
+        evaluation += check_bonus
+    return evaluation
 
     return evaluation
