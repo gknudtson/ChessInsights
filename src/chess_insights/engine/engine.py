@@ -31,7 +31,9 @@ class Engine(ChessBoard):
         return random.choice(valid_moves)
 
 
-    def __set_board_state(self, board_state: BoardState):
+    def __set_board_state(self,
+                          board_state: BoardState
+                          ):
         self._board_state = board_state
 
 
