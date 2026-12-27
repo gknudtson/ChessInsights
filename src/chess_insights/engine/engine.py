@@ -26,9 +26,10 @@ class Engine(ChessBoard):
                  ):
         super().__init__(board_state=board_state)
 
-    def generate_move(self) -> Move:
-        valid_moves = self.get_valid_moves()
-        return random.choice(valid_moves)
+    def generate_move(self
+                      ) -> Move:
+        result = self.search(depth=1)
+        return result.move
 
 
     def __set_board_state(self,
