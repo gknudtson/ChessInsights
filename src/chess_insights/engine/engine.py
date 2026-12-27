@@ -85,8 +85,8 @@ class Engine(ChessBoard):
             return 0, None, 0
 
         best_score = -inf
-        best_move = None
         positions_evaluated = 0
+        best_moves = []
         for move in valid_moves:
             # The previous move's search left the engine on another position, so reset it
             self.__set_board_state(position)
@@ -97,8 +97,10 @@ class Engine(ChessBoard):
             positions_evaluated += evaluated
             if score > best_score:
                 best_score = score
-                best_move = move
-        return best_score, best_move, positions_evaluated
+                best_moves = [move]
+            elif score == best_score:
+                 best_moves.append(move)
+        return best_score, random.choice(best_moves), positions_evaluated
 
     def perft(
             self,
