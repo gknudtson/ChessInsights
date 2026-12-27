@@ -10,6 +10,15 @@ from chess_insights.game.move import Move
 import random
 
 
+@dataclass(frozen=True)
+class SearchResult:
+    """The outcome of a search. A positive score means White is ahead."""
+    move: Move | None
+    score: int
+    depth: int
+    positions_evaluated: int
+    time_searched: float
+
 
 class Engine(ChessBoard):
     def __init__(self, board_state=None):
