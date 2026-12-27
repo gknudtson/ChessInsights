@@ -13,7 +13,7 @@ DEFAULT_WEIGHTS = {
     ChessPieceType.KING: 0
 }
 
-# Far larger than any possible material total, so checkmate always decides the score
+# Larger than any possible material total, so checkmate always decides the score
 CHECKMATE_SCORE = 100_000
 
 
