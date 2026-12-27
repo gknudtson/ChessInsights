@@ -21,7 +21,9 @@ class SearchResult:
 
 
 class Engine(ChessBoard):
-    def __init__(self, board_state=None):
+    def __init__(self,
+                 board_state=None
+                 ):
         super().__init__(board_state=board_state)
 
     def generate_move(self) -> Move:
