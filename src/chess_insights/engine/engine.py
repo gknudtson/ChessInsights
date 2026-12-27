@@ -86,10 +86,12 @@ class Engine(ChessBoard):
         self.__set_board_state(position)
         valid_moves = self.get_valid_moves()
         if not valid_moves:
-            if not self.is_king_in_check(position, color):
+            if self.is_king_in_check(position, color):
+                # Checkmate
+                return -(CHECKMATE_SCORE + plies), None, 0
+            else:
+                # Stalemate
                 return 0, None, 0
-            # Not counted, because only positions at full depth are
-            return sign * evaluate(position), None, 0
 
         best_score = -inf
         best_move = None
@@ -102,9 +104,6 @@ class Engine(ChessBoard):
             # What is good for the opponent is equally bad for us
             score = -opponent_score
             positions_evaluated += evaluated
-            # Prefer faster checkmates based on plies left to search
-            if score == CHECKMATE_SCORE:
-                score += plies - 1
             if score > best_score:
                 best_score = score
                 best_move = move
