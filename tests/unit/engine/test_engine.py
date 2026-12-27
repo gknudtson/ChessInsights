@@ -184,3 +184,50 @@ class TestSearchGameOver(unittest.TestCase):
         result = Engine().search(board_from_fen(fen), 2)
         assert result.move == expected_move
         assert result.score == expected_score
+
+
+class TestSearchTactics(unittest.TestCase):
+    @parameterized.expand([
+        ("white_takes_free_queen", "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1",
+         Move(Square.d1.value, Square.d5.value), 500),
+        ("black_takes_free_queen", "3rk3/8/8/8/3Q4/8/8/4K3 b - - 0 1",
+         Move(Square.d8.value, Square.d4.value), -500),
+        ("white_mates_in_1", "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
+         Move(Square.a1.value, Square.a8.value), 100_001),
+        ("black_mates_in_1", "r3k3/8/8/8/8/8/5PPP/6K1 b - - 0 1",
+         Move(Square.a8.value, Square.a1.value), -100_001),
+    ])
+    def test_finds_the_only_best_move(self, _, fen, expected_move, expected_score):
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.move == expected_move
+        assert result.score == expected_score
+
+    @parameterized.expand([
+        # The queen would win a pawn but be recaptured by the c6 pawn
+        ("defended_pawn", "4k3/8/2p5/3p4/8/8/8/3QK3 w - - 0 1",
+         Move(Square.d1.value, Square.d5.value), 700),
+        # The rook would win a knight but leave the back rank, allowing mate in 1
+        ("white_capture_allows_mate", "4r1k1/n4ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+         Move(Square.a1.value, Square.a7.value), -300),
+        ("black_capture_allows_mate", "r5k1/5ppp/8/8/8/8/N4PPP/4R1K1 b - - 0 1",
+         Move(Square.a8.value, Square.a2.value), 300),
+    ])
+    def test_rejects_a_tempting_capture(self, _, fen, bad_move, expected_score):
+        """expected_score is what the best move scores, so a worse choice also fails."""
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.move != bad_move
+        assert result.score == expected_score
+
+
+class TestSearchPicksRandomlyBetweenTies(unittest.TestCase):
+    def test_every_tied_move_is_chosen_and_no_worse_move_is(self):
+        """Either rook mates on the back rank, so both moves are equally good.
+
+        A fair choice misses one of them in 30 searches about 1 time in 500 million.
+        """
+        position = board_from_fen("6k1/5ppp/8/8/8/8/8/R2RK3 w - - 0 1")
+        chosen = {Engine().search(position, 1).move for _ in range(30)}
+        assert chosen == {
+            Move(Square.a1.value, Square.a8.value),
+            Move(Square.d1.value, Square.d8.value),
+        }
