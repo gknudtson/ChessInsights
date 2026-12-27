@@ -6,6 +6,7 @@ from parameterized import parameterized
 from chess_insights.engine.move_generators import generate_all_moves
 from chess_insights.engine.engine import Engine, SearchResult
 from chess_insights.game.move import Move
+from chess_insights.util.enum_square import Square
 from chess_insights.util.fen import board_from_fen, fen_from_board
 
 WHITE_ROOK_WHITE_TO_MOVE = "4k3/8/8/8/8/8/R7/4K3 w - - 0 1"
@@ -149,3 +150,37 @@ class TestSearchLeavesBoardUnchanged(unittest.TestCase):
 
         assert engine.board_state is original
         assert fen_from_board(searched) == searched_fen_before
+
+
+class TestSearchGameOver(unittest.TestCase):
+    @parameterized.expand([
+        ("black_checkmated", "R5k1/5ppp/7q/8/8/8/8/4K3 b - - 0 1", 100_002),
+        ("white_checkmated", "4k3/8/8/8/8/7Q/5PPP/r5K1 w - - 0 1", -100_002),
+        ("black_stalemated", "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", 0),
+        ("white_stalemated", "8/8/8/8/8/6k1/5q2/7K w - - 0 1", 0),
+    ])
+    def test_no_legal_moves(self, _, fen, expected_score):
+        """Mate scores 100,000 plus the plies left to search, which is 2 here."""
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.move is None
+        assert result.score == expected_score
+        assert result.positions_evaluated == 0
+
+    @parameterized.expand([
+        ("white_to_move", "k7/P7/2K5/8/8/8/8/8 w - - 0 1"),
+        ("black_to_move", "8/8/8/8/8/2k5/p7/K7 b - - 0 1"),
+    ])
+    def test_stalemate_during_the_search_is_a_draw(self, _, fen):
+        """The extra pawn cannot be kept: every move either loses it or is stalemate."""
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.score == 0
+
+    @parameterized.expand([
+        ("white", "7k/8/6K1/8/8/8/8/R7 w - - 0 1", Move(Square.a1.value, Square.a8.value), 100_003),
+        ("black", "r7/8/8/8/8/6k1/8/7K b - - 0 1", Move(Square.a8.value, Square.a1.value), -100_003),
+    ])
+    def test_faster_mate_is_preferred(self, _, fen, expected_move, expected_score):
+        """Depth 2 also finds mates in 2, but mate in 1 leaves more plies (3) unsearched."""
+        result = Engine().search(board_from_fen(fen), 2)
+        assert result.move == expected_move
+        assert result.score == expected_score
