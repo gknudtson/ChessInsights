@@ -231,3 +231,21 @@ class TestSearchPicksRandomlyBetweenTies(unittest.TestCase):
             Move(Square.a1.value, Square.a8.value),
             Move(Square.d1.value, Square.d8.value),
         }
+
+
+class TestGenerateMove(unittest.TestCase):
+    def test_plays_the_best_move_from_search(self):
+        """White can take a free queen, so a random legal move would usually fail this."""
+        engine = Engine(board_from_fen("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"))
+        assert engine.generate_move() == Move(Square.d1.value, Square.d5.value)
+
+    @parameterized.expand([
+        ("black_checkmated", "R5k1/5ppp/7q/8/8/8/8/4K3 b - - 0 1"),
+        ("white_checkmated", "4k3/8/8/8/8/7Q/5PPP/r5K1 w - - 0 1"),
+        ("black_stalemated", "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"),
+        ("white_stalemated", "8/8/8/8/8/6k1/5q2/7K w - - 0 1"),
+    ])
+    def test_raises_when_there_are_no_legal_moves(self, _, fen):
+        engine = Engine(board_from_fen(fen))
+        with pytest.raises(ValueError, match="no legal moves"):
+            engine.generate_move()
