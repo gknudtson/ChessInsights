@@ -37,6 +37,71 @@ class Engine(ChessBoard):
         self._board_state = board_state
 
 
+    def search(self,
+               board_state: BoardState | None = None,
+               depth: int = 1
+               ) -> SearchResult:
+        """Find the best move for the side to move, looking depth full moves ahead.
+
+        Searches the engine's own board if board_state is not given. The engine's board
+        is the same after the search as it was before.
+        """
+        if depth < 1:
+            raise ValueError(f"Search depth must be at least 1, got {depth}.")
+        original_board_state = self._board_state
+        if board_state is None:
+            board_state = original_board_state
+
+        start_time = time.perf_counter()
+        try:
+            # One full move is two plies: one move by each side
+            score, move, positions_evaluated = self.nega_max(board_state, depth * 2)
+        finally:
+            # nega_max moves the engine to other positions, so always put its board back
+            self.__set_board_state(original_board_state)
+        time_searched = time.perf_counter() - start_time
+
+        # nega_max scores for the side to move, but the result is positive for White
+        white_score = score if board_state.is_whites_turn else -score
+        return SearchResult(move, white_score, depth, positions_evaluated, time_searched)
+
+
+    def nega_max(self,
+                 position: BoardState,
+                 plies: int
+                 ) -> tuple[int, Move | None, int]:
+        """Return the best score, the best move and the number of positions evaluated.
+
+        The score is from the point of view of the side to move in position.
+        """
+        # evaluate is positive for White, so flip it when Black is to move
+        sign = 1 if position.is_whites_turn else -1
+        if plies == 0:
+            return sign * evaluate(position), None, 1
+
+        self.__set_board_state(position)
+        valid_moves = self.get_valid_moves()
+        if not valid_moves:
+            # Not counted, because only positions at full depth are
+            return sign * evaluate(position), None, 0
+
+        best_score = -inf
+        best_move = None
+        positions_evaluated = 0
+        for move in valid_moves:
+            # The previous move's search left the engine on another position, so reset it
+            self.__set_board_state(position)
+            new_board_state = self._apply_move(move.origin, move.target, move.promotion)
+            opponent_score, _, evaluated = self.nega_max(new_board_state, plies - 1)
+            # What is good for the opponent is equally bad for us
+            score = -opponent_score
+            positions_evaluated += evaluated
+            if score > best_score:
+                best_score = score
+                best_move = move
+        return best_score, best_move, positions_evaluated
+
+
     def perft(
             self,
             depth: int,
