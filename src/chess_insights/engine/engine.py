@@ -1,3 +1,4 @@
+import random
 import time
 from dataclasses import dataclass
 from math import inf
@@ -6,9 +7,6 @@ from chess_insights.engine.evaluation import evaluate, CHECKMATE_SCORE
 from chess_insights.game.board_state import BoardState
 from chess_insights.game.chess_board import ChessBoard
 from chess_insights.game.move import Move
-
-import random
-
 from chess_insights.util.enum_chess_piece_type import Color
 
 
@@ -23,22 +21,15 @@ class SearchResult:
 
 
 class Engine(ChessBoard):
-    def __init__(self,
-                 board_state=None
-                 ):
+    def __init__(self, board_state: BoardState | None = None):
         super().__init__(board_state=board_state)
 
-    def generate_move(self
-                      ) -> Move:
-        result = self.search(depth=1)
-        return result.move
+    def generate_move(self) -> Move:
+        """Return the engine's best move for its current board."""
+        return self.search(depth=1).move
 
-
-    def __set_board_state(self,
-                          board_state: BoardState
-                          ):
+    def __set_board_state(self, board_state: BoardState):
         self._board_state = board_state
-
 
     def search(self,
                board_state: BoardState | None = None,
@@ -68,7 +59,6 @@ class Engine(ChessBoard):
         white_score = score if board_state.is_whites_turn else -score
         return SearchResult(move, white_score, depth, positions_evaluated, time_searched)
 
-
     def nega_max(self,
                  position: BoardState,
                  plies: int
@@ -77,21 +67,22 @@ class Engine(ChessBoard):
 
         The score is from the point of view of the side to move in position.
         """
-        # evaluate is positive for White, so flip it when Black is to move
-        sign = 1 if position.is_whites_turn else -1
-        color = Color.WHITE if position.is_whites_turn else Color.BLACK
         if plies == 0:
+            # evaluate is positive for White, so flip it when Black is to move
+            sign = 1 if position.is_whites_turn else -1
             return sign * evaluate(position), None, 1
 
         self.__set_board_state(position)
         valid_moves = self.get_valid_moves()
         if not valid_moves:
+            # The game is over.
+            color = Color.WHITE if position.is_whites_turn else Color.BLACK
             if self.is_king_in_check(position, color):
-                # Checkmate
+                # Checkmate: always bad for the side to move, whichever color it is.
+                # More plies left means a faster mate, which gives a bigger score.
                 return -(CHECKMATE_SCORE + plies), None, 0
-            else:
-                # Stalemate
-                return 0, None, 0
+            # Stalemate
+            return 0, None, 0
 
         best_score = -inf
         best_move = None
@@ -108,7 +99,6 @@ class Engine(ChessBoard):
                 best_score = score
                 best_move = move
         return best_score, best_move, positions_evaluated
-
 
     def perft(
             self,
