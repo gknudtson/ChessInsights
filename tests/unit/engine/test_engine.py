@@ -4,9 +4,15 @@ import time
 
 from parameterized import parameterized
 from chess_insights.engine.move_generators import generate_all_moves
-from chess_insights.engine.engine import Engine
+from chess_insights.engine.engine import Engine, SearchResult
 from chess_insights.game.move import Move
-from chess_insights.util.fen import board_from_fen
+from chess_insights.util.fen import board_from_fen, fen_from_board
+
+WHITE_ROOK_WHITE_TO_MOVE = "4k3/8/8/8/8/8/R7/4K3 w - - 0 1"
+WHITE_ROOK_BLACK_TO_MOVE = "4k3/8/8/8/8/8/R7/4K3 b - - 0 1"
+BLACK_ROOK_BLACK_TO_MOVE = "4k3/r7/8/8/8/8/8/4K3 b - - 0 1"
+BLACK_ROOK_WHITE_TO_MOVE = "4k3/r7/8/8/8/8/8/4K3 w - - 0 1"
+
 
 class TestEngine(unittest.TestCase):
     @pytest.fixture
@@ -84,3 +90,62 @@ class TestEngine(unittest.TestCase):
         start_board_state = board_from_fen("8/P1k5/K7/8/8/8/8/8 w - - 0 1")
         positions = engine.perft(depth, start_board_state)
         assert positions == expected, f"Engine perft for depth = {depth} should return {expected}"
+
+
+class TestSearchResult(unittest.TestCase):
+    def test_search_from_start_at_depth_1(self):
+        engine = Engine()
+        valid_moves = engine.get_valid_moves()
+
+        result = engine.search(engine.board_state, 1)
+
+        assert isinstance(result, SearchResult)
+        assert result.move in valid_moves
+        assert result.score == 0
+        assert result.depth == 1
+        # Depth 1 is 2 plies, so this matches perft(2)
+        assert result.positions_evaluated == 400
+        assert result.time_searched > 0
+
+    @parameterized.expand([
+        ("white_ahead_white_to_move", WHITE_ROOK_WHITE_TO_MOVE, 500),
+        ("white_ahead_black_to_move", WHITE_ROOK_BLACK_TO_MOVE, 550),
+        ("black_ahead_black_to_move", BLACK_ROOK_BLACK_TO_MOVE, -500),
+        ("black_ahead_white_to_move", BLACK_ROOK_WHITE_TO_MOVE, -550),
+    ])
+    def test_score_is_positive_when_white_is_ahead(self, _, fen, expected):
+        """The rook is worth 500. When its side moves last, it ends by giving check (50)."""
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.score == expected
+
+    @parameterized.expand([("zero", 0), ("negative", -1)])
+    def test_depth_below_1_is_rejected(self, _, depth):
+        engine = Engine()
+        with pytest.raises(ValueError):
+            engine.search(engine.board_state, depth)
+
+
+class TestSearchLeavesBoardUnchanged(unittest.TestCase):
+    def test_searching_the_engines_own_board(self):
+        engine = Engine()
+        original = engine.board_state
+        fen_before = fen_from_board(original)
+
+        engine.search(original, 1)
+
+        # Same object: the engine was not left on another position
+        assert engine.board_state is original
+        # Same FEN: the pieces inside that object were not changed
+        assert fen_from_board(original) == fen_before
+
+    def test_searching_a_different_board(self):
+        """The engine keeps its own board, not the one it was asked to search."""
+        engine = Engine()
+        original = engine.board_state
+        searched = board_from_fen(WHITE_ROOK_WHITE_TO_MOVE)
+        searched_fen_before = fen_from_board(searched)
+
+        engine.search(searched, 1)
+
+        assert engine.board_state is original
+        assert fen_from_board(searched) == searched_fen_before
