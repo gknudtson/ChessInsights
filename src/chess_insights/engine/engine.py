@@ -9,6 +9,8 @@ from chess_insights.game.move import Move
 
 import random
 
+from chess_insights.util.enum_chess_piece_type import Color
+
 
 @dataclass(frozen=True)
 class SearchResult:
@@ -77,12 +79,15 @@ class Engine(ChessBoard):
         """
         # evaluate is positive for White, so flip it when Black is to move
         sign = 1 if position.is_whites_turn else -1
+        color = Color.WHITE if position.is_whites_turn else Color.BLACK
         if plies == 0:
             return sign * evaluate(position), None, 1
 
         self.__set_board_state(position)
         valid_moves = self.get_valid_moves()
         if not valid_moves:
+            if not self.is_king_in_check(position, color):
+                return 0, None, 0
             # Not counted, because only positions at full depth are
             return sign * evaluate(position), None, 0
 
