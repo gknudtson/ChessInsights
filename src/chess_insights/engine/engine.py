@@ -2,7 +2,7 @@ import time
 from dataclasses import dataclass
 from math import inf
 
-from chess_insights.engine.evaluation import evaluate
+from chess_insights.engine.evaluation import evaluate, CHECKMATE_SCORE
 from chess_insights.game.board_state import BoardState
 from chess_insights.game.chess_board import ChessBoard
 from chess_insights.game.move import Move
@@ -97,6 +97,9 @@ class Engine(ChessBoard):
             # What is good for the opponent is equally bad for us
             score = -opponent_score
             positions_evaluated += evaluated
+            # Prefer faster checkmates based on plies left to search
+            if score == CHECKMATE_SCORE:
+                score += plies - 1
             if score > best_score:
                 best_score = score
                 best_move = move
@@ -121,4 +124,3 @@ class Engine(ChessBoard):
             new_board_state = self._apply_move(move.origin, move.target, move.promotion)
             num_positions += self.perft(depth - 1, new_board_state)
         return num_positions
-
