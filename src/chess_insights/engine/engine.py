@@ -38,6 +38,3 @@ class Engine(ChessBoard):
             num_positions += self.perft(depth - 1, new_board_state)
         return num_positions
 
-if __name__ == "__main__":
-    engine = Engine()
-    print(engine.perft(2, engine.board_state))
