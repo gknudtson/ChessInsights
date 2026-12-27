@@ -12,7 +12,10 @@ from chess_insights.util.enum_chess_piece_type import Color
 
 @dataclass(frozen=True)
 class SearchResult:
-    """The outcome of a search. A positive score means White is ahead."""
+    """The outcome of a search. A positive score means White is ahead.
+
+    move is None when the game is over and there are no legal moves.
+    """
     move: Move | None
     score: int
     depth: int
@@ -25,8 +28,14 @@ class Engine(ChessBoard):
         super().__init__(board_state=board_state)
 
     def generate_move(self) -> Move:
-        """Return the engine's best move for its current board."""
-        return self.search(depth=1).move
+        """Return the engine's best move for its current board.
+
+        Raises ValueError if the game is over and there are no legal moves.
+        """
+        move = self.search(depth=1).move
+        if move is None:
+            raise ValueError("Cannot generate a move: there are no legal moves.")
+        return move
 
     def __set_board_state(self, board_state: BoardState):
         self._board_state = board_state
@@ -85,8 +94,8 @@ class Engine(ChessBoard):
             return 0, None, 0
 
         best_score = -inf
-        positions_evaluated = 0
         best_moves = []
+        positions_evaluated = 0
         for move in valid_moves:
             # The previous move's search left the engine on another position, so reset it
             self.__set_board_state(position)
@@ -99,7 +108,8 @@ class Engine(ChessBoard):
                 best_score = score
                 best_moves = [move]
             elif score == best_score:
-                 best_moves.append(move)
+                best_moves.append(move)
+        # Every move in best_moves has the same score, so pick one at random
         return best_score, random.choice(best_moves), positions_evaluated
 
     def perft(

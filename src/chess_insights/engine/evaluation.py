@@ -27,7 +27,8 @@ def evaluate(
     A positive score always means White is ahead, no matter whose turn it is.
     weights maps each ChessPieceType to its value and defaults to DEFAULT_WEIGHTS.
     check_bonus is awarded to the side giving check. Checkmate returns a fixed score that
-    ignores material.
+    ignores material. Stalemate is not detected here, to avoid generating moves for every
+    position, so a stalemate on the last ply of a search gets its material score.
     """
     if weights is None:
         weights = DEFAULT_WEIGHTS
