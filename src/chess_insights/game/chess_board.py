@@ -122,7 +122,7 @@ class ChessBoard:
                     new_board_state: BoardState) -> str:
         piece_type = self.get_piece_on_square(origin_square)
         is_capture = bool(self.get_piece_on_square(target_square))
-        is_check = self.__is_king_in_check(
+        is_check = self.is_king_in_check(
             new_board_state, Color.WHITE if new_board_state.is_whites_turn else Color.BLACK)
 
         pgn_substring = convert_move_pgn(origin_square, target_square, new_board_state,
@@ -171,7 +171,7 @@ class ChessBoard:
         color = Color.WHITE if board_state.is_whites_turn else Color.BLACK
         # Flatten the list so we can just check len
         all_moves = sum(valid_moves, [])
-        if not all_moves and board.__is_king_in_check(board_state, color):
+        if not all_moves and board.is_king_in_check(board_state, color):
             return GameStatus.CHECKMATE
         if not all_moves:
             return GameStatus.STALEMATE
@@ -238,7 +238,7 @@ class ChessBoard:
             )
 
             # Validate that the move does not put the king in check
-            if not self.__is_king_in_check(simulated_board, piece_type.color):
+            if not self.is_king_in_check(simulated_board, piece_type.color):
                 valid_moves.append(move)
 
         return valid_moves
@@ -257,9 +257,9 @@ class ChessBoard:
                 f"Invalid move: {piece_type} cannot move from {origin_square} to {target_square}.")
 
     @staticmethod
-    def __is_king_in_check(board_state: BoardState,
-                           color: Color
-                           ) -> bool:
+    def is_king_in_check(board_state: BoardState,
+                         color: Color
+                         ) -> bool:
         """Return True if the color King is in check in board_state."""
         king_board = board_state.piece_locations[
             color.get_color_piece_by_type(ChessPieceType.KING)].board
