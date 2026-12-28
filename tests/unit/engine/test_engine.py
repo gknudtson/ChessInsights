@@ -94,7 +94,7 @@ class TestEngine(unittest.TestCase):
 
 
 class TestSearchResult(unittest.TestCase):
-    def test_search_from_start_at_depth_1(self):
+    def test_search_from_start_at_depth_2(self):
         engine = Engine()
         valid_moves = engine.get_valid_moves()
 
@@ -104,7 +104,7 @@ class TestSearchResult(unittest.TestCase):
         assert result.move in valid_moves
         assert result.score == 0
         assert result.depth == 2
-        # Depth 1 is 2 plies, so this matches perft(2)
+        # Depth is in plies, as in perft, so this matches perft(2)
         assert result.positions_evaluated == 400
         assert result.time_searched > 0
 
@@ -204,7 +204,7 @@ class TestSearchGameOver(unittest.TestCase):
         ("black", "r7/8/8/8/8/6k1/8/7K b - - 0 1", Move(Square.a8.value, Square.a1.value), -100_003),
     ])
     def test_faster_mate_is_preferred(self, _, fen, expected_move, expected_score):
-        """Depth 2 also finds mates in 2, but mate in 1 leaves more plies (3) unsearched."""
+        """Depth 4 also finds mates in 2, but mate in 1 leaves more plies (3) unsearched."""
         result = Engine().search(board_from_fen(fen), 4)
         assert result.move == expected_move
         assert result.score == expected_score
