@@ -11,6 +11,7 @@ import {
     playerColor, removeLastTwoFENs, setCurrentFEN, setCurrentPGN, setPlayerColor
 } from './state.js'
 import { clearPGN, setPGNMoves } from './pgn.js';
+import { clearStats, setStats } from './stats.js'
 import { postMove, fetchEngineMove as apiFetchEngineMove, postUndo } from './api.js';
 
 
@@ -104,7 +105,7 @@ async function handleMove(orig, dest) {
         window.board.set({
             fen: boardFen(prevFen),
             turnColor: turnColorFromFen(prevFen),
-            moveable: {dests: prevDests}
+            movable: {dests: prevDests}
         });
         setCurrentFEN(prevFen);
         document.getElementById('statusEl').textContent = "Server error.";
@@ -119,6 +120,7 @@ async function makeEngineMove() {
     try {
         const data = await apiFetchEngineMove()
         updateGameState(data, currentFen);
+        if (data.stats) setStats(data.stats);
     } catch (error) {
         console.error("Error processing engine move:", error);
         document.getElementById('statusEl').textContent = "Server error.";
@@ -145,6 +147,7 @@ async function undo() {
                 movable: {dests: new Map(Object.entries(data.dests))
             }});
 
+            clearStats();
             clearPGN();
             setPGNMoves(data.pgn);
             enableMovement();

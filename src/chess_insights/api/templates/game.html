@@ -6,6 +6,10 @@
 {{ vite_asset('frontend/js/game.js') | safe }}
 {% endblock %}
 
+{% block leftbar %}
+{% include "_stats_panel.html" %}
+{% endblock %}
+
 {% block content %}
 <div class="game-container">
     <!-- Chessboard -->
@@ -22,6 +26,7 @@
 <div class="button-container">
     <div class="pgn-container"></div>
     <div class="button-group">
+        {% include "_stats_panel.html" %}
 
         <div class="action-buttons">
             <button class="btn-primary" onclick="undo()">Undo</button>

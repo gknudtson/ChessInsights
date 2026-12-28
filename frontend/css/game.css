@@ -54,6 +54,29 @@ body {
 
 }
 
+/* The page has two copies of the stats panel, and shows one at a time */
+.stats-panel {
+    width: 100%;
+}
+
+.stats-panel .pgn-row {
+    grid-template-columns: 2fr 3fr;
+}
+
+.leftbar .stats-panel {
+    display: none;
+}
+
+@media (min-width: 1200px) and (min-aspect-ratio: 8/5) {
+    .leftbar .stats-panel {
+        display: block;
+    }
+
+    .rightbar .stats-panel {
+        display: none;
+    }
+}
+
 
 @media (max-width: 800px) {
     .basic-grid {
@@ -63,7 +86,7 @@ body {
 
     }
 
-    .leftbar, .fen-input-container, .pgn-container {
+    .leftbar, .fen-input-container, .pgn-container, .stats-panel {
         display: none;
     }
 
