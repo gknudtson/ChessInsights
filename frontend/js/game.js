@@ -11,6 +11,7 @@ import {
     playerColor, removeLastTwoFENs, setCurrentFEN, setCurrentPGN, setPlayerColor
 } from './state.js'
 import { clearPGN, setPGNMoves } from './pgn.js';
+import { setStats } from './stats.js';
 import { postMove, fetchEngineMove as apiFetchEngineMove, postUndo } from './api.js';
 
 
@@ -119,6 +120,7 @@ async function makeEngineMove() {
     try {
         const data = await apiFetchEngineMove()
         updateGameState(data, currentFen);
+        if (data.stats) setStats(data.stats);
     } catch (error) {
         console.error("Error processing engine move:", error);
         document.getElementById('statusEl').textContent = "Server error.";
