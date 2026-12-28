@@ -12,5 +12,4 @@ export function formatEvaluation(score, isMate){
         return `${color} has mate`;
     }
     return `${color} +${Math.abs(score).toFixed(1)}`;
-
 }
