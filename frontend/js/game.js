@@ -104,7 +104,7 @@ async function handleMove(orig, dest) {
         window.board.set({
             fen: boardFen(prevFen),
             turnColor: turnColorFromFen(prevFen),
-            moveable: {dests: prevDests}
+            movable: {dests: prevDests}
         });
         setCurrentFEN(prevFen);
         document.getElementById('statusEl').textContent = "Server error.";
