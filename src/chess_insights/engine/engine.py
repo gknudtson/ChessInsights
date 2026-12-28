@@ -32,7 +32,7 @@ class Engine(ChessBoard):
 
         Raises ValueError if the game is over and there are no legal moves.
         """
-        result = self.search(depth=1)
+        result = self.search(depth=2)
         if result.move is None:
             raise ValueError("Cannot generate a move: there are no legal moves.")
         return result
@@ -42,10 +42,11 @@ class Engine(ChessBoard):
 
     def search(self,
                board_state: BoardState | None = None,
-               depth: int = 1
+               depth: int = 2
                ) -> SearchResult:
-        """Find the best move for the side to move, looking depth full moves ahead.
+        """Find the best move for the side to move, looking depth plies ahead.
 
+        A ply is one move by one side, so depth 2 is one move by each side.
         Searches the engine's own board if board_state is not given. The engine's board
         is the same after the search as it was before.
         """
@@ -57,8 +58,7 @@ class Engine(ChessBoard):
 
         start_time = time.perf_counter()
         try:
-            # One full move is two plies: one move by each side
-            score, move, positions_evaluated = self._nega_max(board_state, depth * 2)
+            score, move, positions_evaluated = self._nega_max(board_state, depth)
         finally:
             # nega_max moves the engine to other positions, so always put its board back
             self.__set_board_state(original_board_state)
