@@ -24,6 +24,12 @@ export function setStats(stats) {
     setStat("time", formatTime(stats.time_ms));
 }
 
+export function clearStats() {
+    for (const name of ["evaluation", "depth", "positions", "time"]) {
+        setStat(name, "—");
+    }
+}
+
 /**
  * Writes one value into every element marked with the given data-stat name.
  */
