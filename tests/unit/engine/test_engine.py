@@ -36,7 +36,7 @@ class TestEngine(unittest.TestCase):
         assert len(valid_moves) > 0, "No valid moves were generated!"
 
         # Get a move from the engine
-        selected_move = engine.generate_move()
+        selected_move = engine.generate_move().move
 
         # Ensure the engine returns a Move
         assert isinstance(selected_move, Move), f"Expected a Move, got {type(selected_move)}"
@@ -237,7 +237,7 @@ class TestGenerateMove(unittest.TestCase):
     def test_plays_the_best_move_from_search(self):
         """White can take a free queen, so a random legal move would usually fail this."""
         engine = Engine(board_from_fen("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"))
-        assert engine.generate_move() == Move(Square.d1.value, Square.d5.value)
+        assert engine.generate_move().move == Move(Square.d1.value, Square.d5.value)
 
     @parameterized.expand([
         ("black_checkmated", "R5k1/5ppp/7q/8/8/8/8/4K3 b - - 0 1"),

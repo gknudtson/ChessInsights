@@ -27,15 +27,15 @@ class Engine(ChessBoard):
     def __init__(self, board_state: BoardState | None = None):
         super().__init__(board_state=board_state)
 
-    def generate_move(self) -> Move:
-        """Return the engine's best move for its current board.
+    def generate_move(self) -> SearchResult:
+        """Search the engine's current board and return the result, including the best move.
 
         Raises ValueError if the game is over and there are no legal moves.
         """
-        move = self.search(depth=1).move
-        if move is None:
+        result = self.search(depth=1)
+        if result.move is None:
             raise ValueError("Cannot generate a move: there are no legal moves.")
-        return move
+        return result
 
     def __set_board_state(self, board_state: BoardState):
         self._board_state = board_state
