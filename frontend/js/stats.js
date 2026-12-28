@@ -13,3 +13,26 @@ export function formatEvaluation(score, isMate){
     }
     return `${color} +${Math.abs(score).toFixed(1)}`;
 }
+
+/**
+ * Shows the engine's search stats in both copies of the stats panel.
+ */
+export function setStats(stats) {
+    setStat("evaluation", formatEvaluation(stats.score, stats.is_mate));
+    setStat("depth", stats.depth);
+    setStat("positions", stats.positions.toLocaleString("en-US"));
+    setStat("time", formatTime(stats.time_ms));
+}
+
+/**
+ * Writes one value into every element marked with the given data-stat name.
+ */
+function setStat(name, text) {
+    document.querySelectorAll(`[data-stat="${name}"]`).forEach((element) => {
+        element.textContent = text;
+    });
+}
+
+function formatTime(ms) {
+    return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
