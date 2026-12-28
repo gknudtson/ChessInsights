@@ -110,7 +110,7 @@ class Engine(ChessBoard):
             elif score == best_score:
                 best_moves.append(move)
         # Every move in best_moves has the same score, so pick one at random
-        return best_score, random.choice(best_moves), positions_evaluated
+        return int(best_score), random.choice(best_moves), positions_evaluated
 
     def perft(
             self,
