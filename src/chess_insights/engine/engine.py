@@ -27,15 +27,15 @@ class Engine(ChessBoard):
     def __init__(self, board_state: BoardState | None = None):
         super().__init__(board_state=board_state)
 
-    def generate_move(self) -> Move:
-        """Return the engine's best move for its current board.
+    def generate_move(self) -> SearchResult:
+        """Search the engine's current board and return the result, including the best move.
 
         Raises ValueError if the game is over and there are no legal moves.
         """
-        move = self.search(depth=1).move
-        if move is None:
+        result = self.search(depth=1)
+        if result.move is None:
             raise ValueError("Cannot generate a move: there are no legal moves.")
-        return move
+        return result
 
     def __set_board_state(self, board_state: BoardState):
         self._board_state = board_state
@@ -58,7 +58,7 @@ class Engine(ChessBoard):
         start_time = time.perf_counter()
         try:
             # One full move is two plies: one move by each side
-            score, move, positions_evaluated = self.nega_max(board_state, depth * 2)
+            score, move, positions_evaluated = self._nega_max(board_state, depth * 2)
         finally:
             # nega_max moves the engine to other positions, so always put its board back
             self.__set_board_state(original_board_state)
@@ -68,10 +68,10 @@ class Engine(ChessBoard):
         white_score = score if board_state.is_whites_turn else -score
         return SearchResult(move, white_score, depth, positions_evaluated, time_searched)
 
-    def nega_max(self,
-                 position: BoardState,
-                 plies: int
-                 ) -> tuple[int, Move | None, int]:
+    def _nega_max(self,
+                  position: BoardState,
+                  plies: int
+                  ) -> tuple[int, Move | None, int]:
         """Return the best score, the best move and the number of positions evaluated.
 
         The score is from the point of view of the side to move in position.
@@ -100,7 +100,7 @@ class Engine(ChessBoard):
             # The previous move's search left the engine on another position, so reset it
             self.__set_board_state(position)
             new_board_state = self._apply_move(move.origin, move.target, move.promotion)
-            opponent_score, _, evaluated = self.nega_max(new_board_state, plies - 1)
+            opponent_score, _, evaluated = self._nega_max(new_board_state, plies - 1)
             # What is good for the opponent is equally bad for us
             score = -opponent_score
             positions_evaluated += evaluated
@@ -110,7 +110,7 @@ class Engine(ChessBoard):
             elif score == best_score:
                 best_moves.append(move)
         # Every move in best_moves has the same score, so pick one at random
-        return best_score, random.choice(best_moves), positions_evaluated
+        return int(best_score), random.choice(best_moves), positions_evaluated
 
     def perft(
             self,
