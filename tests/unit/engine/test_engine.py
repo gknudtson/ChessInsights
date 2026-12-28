@@ -98,12 +98,12 @@ class TestSearchResult(unittest.TestCase):
         engine = Engine()
         valid_moves = engine.get_valid_moves()
 
-        result = engine.search(engine.board_state, 1)
+        result = engine.search(engine.board_state, 2)
 
         assert isinstance(result, SearchResult)
         assert result.move in valid_moves
         assert result.score == 0
-        assert result.depth == 1
+        assert result.depth == 2
         # Depth 1 is 2 plies, so this matches perft(2)
         assert result.positions_evaluated == 400
         assert result.time_searched > 0
@@ -116,7 +116,7 @@ class TestSearchResult(unittest.TestCase):
     ])
     def test_score_is_positive_when_white_is_ahead(self, _, fen, expected):
         """The rook is worth 500. When its side moves last, it ends by giving check (50)."""
-        result = Engine().search(board_from_fen(fen), 1)
+        result = Engine().search(board_from_fen(fen), 2)
         assert result.score == expected
 
     @parameterized.expand([("zero", 0), ("negative", -1)])
@@ -126,13 +126,37 @@ class TestSearchResult(unittest.TestCase):
             engine.search(engine.board_state, depth)
 
 
+class TestSearchDepthIsInPlies(unittest.TestCase):
+    @parameterized.expand([(1, 20), (2, 400), (3, 8902)])
+    def test_positions_from_start_match_perft(self, depth, expected):
+        engine = Engine()
+        result = engine.search(engine.board_state, depth)
+        assert result.positions_evaluated == expected
+        assert result.depth == depth
+
+    def test_default_depth_is_2(self):
+        result = Engine().search()
+        assert result.depth == 2
+        assert result.positions_evaluated == 400
+
+    @parameterized.expand([
+        ("white", "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", Move(Square.d1.value, Square.d5.value), 500),
+        ("black", "3rk3/8/8/8/3Q4/8/8/4K3 b - - 0 1", Move(Square.d8.value, Square.d4.value), -500),
+    ])
+    def test_takes_free_queen_at_depth_1(self, _, fen, expected_move, expected_score):
+        """An odd depth ends with the opponent to move, so this checks the score's sign."""
+        result = Engine().search(board_from_fen(fen), 1)
+        assert result.move == expected_move
+        assert result.score == expected_score
+
+
 class TestSearchLeavesBoardUnchanged(unittest.TestCase):
     def test_searching_the_engines_own_board(self):
         engine = Engine()
         original = engine.board_state
         fen_before = fen_from_board(original)
 
-        engine.search(original, 1)
+        engine.search(original, 2)
 
         # Same object: the engine was not left on another position
         assert engine.board_state is original
@@ -146,7 +170,7 @@ class TestSearchLeavesBoardUnchanged(unittest.TestCase):
         searched = board_from_fen(WHITE_ROOK_WHITE_TO_MOVE)
         searched_fen_before = fen_from_board(searched)
 
-        engine.search(searched, 1)
+        engine.search(searched, 2)
 
         assert engine.board_state is original
         assert fen_from_board(searched) == searched_fen_before
@@ -161,7 +185,7 @@ class TestSearchGameOver(unittest.TestCase):
     ])
     def test_no_legal_moves(self, _, fen, expected_score):
         """Mate scores 100,000 plus the plies left to search, which is 2 here."""
-        result = Engine().search(board_from_fen(fen), 1)
+        result = Engine().search(board_from_fen(fen), 2)
         assert result.move is None
         assert result.score == expected_score
         assert result.positions_evaluated == 0
@@ -172,7 +196,7 @@ class TestSearchGameOver(unittest.TestCase):
     ])
     def test_stalemate_during_the_search_is_a_draw(self, _, fen):
         """The extra pawn cannot be kept: every move either loses it or is stalemate."""
-        result = Engine().search(board_from_fen(fen), 1)
+        result = Engine().search(board_from_fen(fen), 2)
         assert result.score == 0
 
     @parameterized.expand([
@@ -181,7 +205,7 @@ class TestSearchGameOver(unittest.TestCase):
     ])
     def test_faster_mate_is_preferred(self, _, fen, expected_move, expected_score):
         """Depth 2 also finds mates in 2, but mate in 1 leaves more plies (3) unsearched."""
-        result = Engine().search(board_from_fen(fen), 2)
+        result = Engine().search(board_from_fen(fen), 4)
         assert result.move == expected_move
         assert result.score == expected_score
 
@@ -198,7 +222,7 @@ class TestSearchTactics(unittest.TestCase):
          Move(Square.a8.value, Square.a1.value), -100_001),
     ])
     def test_finds_the_only_best_move(self, _, fen, expected_move, expected_score):
-        result = Engine().search(board_from_fen(fen), 1)
+        result = Engine().search(board_from_fen(fen), 2)
         assert result.move == expected_move
         assert result.score == expected_score
 
@@ -214,7 +238,7 @@ class TestSearchTactics(unittest.TestCase):
     ])
     def test_rejects_a_tempting_capture(self, _, fen, bad_move, expected_score):
         """expected_score is what the best move scores, so a worse choice also fails."""
-        result = Engine().search(board_from_fen(fen), 1)
+        result = Engine().search(board_from_fen(fen), 2)
         assert result.move != bad_move
         assert result.score == expected_score
 
@@ -226,7 +250,7 @@ class TestSearchPicksRandomlyBetweenTies(unittest.TestCase):
         A fair choice misses one of them in 30 searches about 1 time in 500 million.
         """
         position = board_from_fen("6k1/5ppp/8/8/8/8/8/R2RK3 w - - 0 1")
-        chosen = {Engine().search(position, 1).move for _ in range(30)}
+        chosen = {Engine().search(position, 2).move for _ in range(30)}
         assert chosen == {
             Move(Square.a1.value, Square.a8.value),
             Move(Square.d1.value, Square.d8.value),
@@ -238,6 +262,12 @@ class TestGenerateMove(unittest.TestCase):
         """White can take a free queen, so a random legal move would usually fail this."""
         engine = Engine(board_from_fen("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"))
         assert engine.generate_move().move == Move(Square.d1.value, Square.d5.value)
+
+    def test_searches_2_plies(self):
+        """At 1 ply the engine would still play legal moves, but miss the opponent's reply."""
+        result = Engine().generate_move()
+        assert result.depth == 2
+        assert result.positions_evaluated == 400
 
     @parameterized.expand([
         ("black_checkmated", "R5k1/5ppp/7q/8/8/8/8/4K3 b - - 0 1"),
