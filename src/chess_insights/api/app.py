@@ -13,6 +13,7 @@ from chess_insights.util.fen import fen_from_board, board_from_fen
 from chess_insights.util.flask_session_JSON_serializer import FlaskSessionJSONSerializer
 from chess_insights.api.vite import vite_asset
 from chess_insights.util.chessground import moves_to_dests
+from chess_insights.util.search_stats import search_result_to_stats
 
 app = Flask(__name__)
 app.jinja_env.globals['vite_asset'] = vite_asset
@@ -125,15 +126,20 @@ def start_game():
     side = data.get('side', 'white')
 
     chess_game = ChessBoard()
+    result = None
     if side == 'black':
+        # The engine plays White, so it makes the first move
         engine = Engine(board_state=chess_game.board_state)
-        move = engine.generate_move()
+        result = engine.generate_move()
+        move = result.move
         chess_game.move_piece(move.origin, move.target, move.promotion)
 
     set_game(chess_game)
     session["history"] = [(fen_from_board(chess_game.board_state), "")]
     response = get_state_response(chess_game)
     response['color'] = side
+    if result is not None:
+        response['stats'] = search_result_to_stats(result)
     return response
 
 
@@ -188,10 +194,14 @@ def engine_move():
     chess_game = get_game()
     try:
         engine = Engine(board_state=chess_game.board_state)
-        # Get the engine's move
-        move = engine.generate_move()
+        # Get the engine's move, along with the details of the search
+        result = engine.generate_move()
+        move = result.move
         # Execute the move
         response = execute_move(move.origin, move.target, move.promotion)
+        # execute_move returns a dict on success and a (dict, 400) tuple on failure
+        if isinstance(response, dict):
+            response["stats"] = search_result_to_stats(result)
         return response
 
     except Exception as e:
